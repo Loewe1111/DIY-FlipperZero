@@ -36,9 +36,9 @@ this version run without being rebuilt.
 | --- | --- | --- |
 | Up | PA4 | GND |
 | Down | PA5 | GND |
-| Left | PA6 | GND |
+| Left | PA9 | GND |
 | Right | PA8 | GND |
-| Back | PA9 | GND |
+| Back | PA6 | GND |
 | OK | PH3 (BOOT0) | **3V3, not GND** |
 
 Every button has its own interrupt. No shift register (SN74HC165N) and no resistors are needed.

@@ -126,11 +126,11 @@ extern const GpioPin gpio_usb_dp;
  * the firmware API identical to the original, so unmodified apps can be used.
  */
 #define BUTTON_BACK_GPIO_Port GPIOA
-#define BUTTON_BACK_Pin       LL_GPIO_PIN_9
+#define BUTTON_BACK_Pin       LL_GPIO_PIN_6
 #define BUTTON_DOWN_GPIO_Port GPIOA
 #define BUTTON_DOWN_Pin       LL_GPIO_PIN_5
 #define BUTTON_LEFT_GPIO_Port GPIOA
-#define BUTTON_LEFT_Pin       LL_GPIO_PIN_6
+#define BUTTON_LEFT_Pin       LL_GPIO_PIN_9
 #define BUTTON_OK_GPIO_Port    GPIOH
 #define BUTTON_OK_Pin          LL_GPIO_PIN_3
 #define BUTTON_RIGHT_GPIO_Port GPIOA
