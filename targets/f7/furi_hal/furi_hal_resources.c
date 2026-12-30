@@ -24,12 +24,12 @@ const GpioPin gpio_sdcard_cs = {.port = SD_CS_GPIO_Port, .pin = SD_CS_Pin};
 const GpioPin gpio_sdcard_cd = {.port = SD_CD_GPIO_Port, .pin = SD_CD_Pin};
 const GpioPin gpio_nfc_cs = {.port = NFC_CS_GPIO_Port, .pin = NFC_CS_Pin};
 
-const GpioPin gpio_button_up = {.port = GPIOB, .pin = LL_GPIO_PIN_10};
-const GpioPin gpio_button_down = {.port = GPIOC, .pin = LL_GPIO_PIN_6};
-const GpioPin gpio_button_right = {.port = GPIOB, .pin = LL_GPIO_PIN_12};
-const GpioPin gpio_button_left = {.port = GPIOB, .pin = LL_GPIO_PIN_11};
-const GpioPin gpio_button_ok = {.port = GPIOH, .pin = LL_GPIO_PIN_3};
-const GpioPin gpio_button_back = {.port = GPIOC, .pin = LL_GPIO_PIN_13};
+const GpioPin gpio_button_up = {.port = BUTTON_UP_GPIO_Port, .pin = BUTTON_UP_Pin};
+const GpioPin gpio_button_down = {.port = BUTTON_DOWN_GPIO_Port, .pin = BUTTON_DOWN_Pin};
+const GpioPin gpio_button_right = {.port = BUTTON_RIGHT_GPIO_Port, .pin = BUTTON_RIGHT_Pin};
+const GpioPin gpio_button_left = {.port = BUTTON_LEFT_GPIO_Port, .pin = BUTTON_LEFT_Pin};
+const GpioPin gpio_button_ok = {.port = BUTTON_OK_GPIO_Port, .pin = BUTTON_OK_Pin};
+const GpioPin gpio_button_back = {.port = BUTTON_BACK_GPIO_Port, .pin = BUTTON_BACK_Pin};
 
 const GpioPin gpio_spi_d_miso = {.port = SPI_D_MISO_GPIO_Port, .pin = SPI_D_MISO_Pin};
 const GpioPin gpio_spi_d_mosi = {.port = SPI_D_MOSI_GPIO_Port, .pin = SPI_D_MOSI_Pin};
@@ -38,14 +38,14 @@ const GpioPin gpio_spi_r_miso = {.port = SPI_R_MISO_GPIO_Port, .pin = SPI_R_MISO
 const GpioPin gpio_spi_r_mosi = {.port = SPI_R_MOSI_GPIO_Port, .pin = SPI_R_MOSI_Pin};
 const GpioPin gpio_spi_r_sck = {.port = SPI_R_SCK_GPIO_Port, .pin = SPI_R_SCK_Pin};
 
-const GpioPin gpio_ext_pc0 = {.port = GPIOC, .pin = LL_GPIO_PIN_0};
-const GpioPin gpio_ext_pc1 = {.port = GPIOC, .pin = LL_GPIO_PIN_1};
-const GpioPin gpio_ext_pc3 = {.port = GPIOC, .pin = LL_GPIO_PIN_3};
-const GpioPin gpio_ext_pb2 = {.port = GPIOB, .pin = LL_GPIO_PIN_2};
-const GpioPin gpio_ext_pb3 = {.port = GPIOB, .pin = LL_GPIO_PIN_3};
-const GpioPin gpio_ext_pa4 = {.port = GPIOA, .pin = LL_GPIO_PIN_4};
-const GpioPin gpio_ext_pa6 = {.port = GPIOA, .pin = LL_GPIO_PIN_6};
-const GpioPin gpio_ext_pa7 = {.port = GPIOA, .pin = LL_GPIO_PIN_7};
+const GpioPin gpio_ext_pc0 = {.port = PC0_GPIO_Port, .pin = PC0_Pin};
+const GpioPin gpio_ext_pc1 = {.port = PC1_GPIO_Port, .pin = PC1_Pin};
+const GpioPin gpio_ext_pc3 = {.port = PC3_GPIO_Port, .pin = PC3_Pin};
+const GpioPin gpio_ext_pb2 = {.port = PB2_GPIO_Port, .pin = PB2_Pin};
+const GpioPin gpio_ext_pb3 = {.port = PB3_GPIO_Port, .pin = PB3_Pin};
+const GpioPin gpio_ext_pa4 = {.port = PA4_GPIO_Port, .pin = PA4_Pin};
+const GpioPin gpio_ext_pa6 = {.port = PA6_GPIO_Port, .pin = PA6_Pin};
+const GpioPin gpio_ext_pa7 = {.port = PA7_GPIO_Port, .pin = PA7_Pin};
 
 const GpioPin gpio_nfc_irq_rfid_pull = {.port = RFID_PULL_GPIO_Port, .pin = RFID_PULL_Pin};
 const GpioPin gpio_rfid_carrier_out = {.port = RFID_OUT_GPIO_Port, .pin = RFID_OUT_Pin};
@@ -58,40 +58,41 @@ const GpioPin gpio_infrared_tx = {.port = IR_TX_GPIO_Port, .pin = IR_TX_Pin};
 const GpioPin gpio_usart_tx = {.port = USART1_TX_Port, .pin = USART1_TX_Pin};
 const GpioPin gpio_usart_rx = {.port = USART1_RX_Port, .pin = USART1_RX_Pin};
 
-const GpioPin gpio_i2c_power_sda = {.port = GPIOA, .pin = LL_GPIO_PIN_10};
-const GpioPin gpio_i2c_power_scl = {.port = GPIOA, .pin = LL_GPIO_PIN_9};
+// No charger, fuel gauge or LED driver on this board: not bonded out
+const GpioPin gpio_i2c_power_sda = {.port = GPIOB, .pin = LL_GPIO_PIN_14};
+const GpioPin gpio_i2c_power_scl = {.port = GPIOB, .pin = LL_GPIO_PIN_13};
 
-const GpioPin gpio_speaker = {.port = GPIOB, .pin = LL_GPIO_PIN_8};
+const GpioPin gpio_speaker = {.port = SPEAKER_GPIO_Port, .pin = SPEAKER_Pin};
 
-const GpioPin gpio_periph_power = {.port = GPIOA, .pin = LL_GPIO_PIN_3};
+const GpioPin gpio_periph_power = {.port = GPIOB, .pin = LL_GPIO_PIN_10};
 
 const GpioPin gpio_usb_dm = {.port = GPIOA, .pin = LL_GPIO_PIN_11};
 const GpioPin gpio_usb_dp = {.port = GPIOA, .pin = LL_GPIO_PIN_12};
 
+// PA7, PA6 and PB3 are the bus shared with the display: marked as debug, so that the GPIO app
+// cannot freeze the display by driving them
 const GpioPinRecord gpio_pins[] = {
     // 5V: 1
     {.pin = &gpio_ext_pa7,
      .name = "PA7",
-     .channel = FuriHalAdcChannel12,
-     .pwm_output = FuriHalPwmOutputIdTim1PA7,
+     .channel = FuriHalAdcChannelNone,
      .number = 2,
-     .debug = false},
+     .debug = true},
     {.pin = &gpio_ext_pa6,
      .name = "PA6",
-     .channel = FuriHalAdcChannel11,
+     .channel = FuriHalAdcChannelNone,
      .number = 3,
-     .debug = false},
+     .debug = true},
     {.pin = &gpio_ext_pa4,
      .name = "PA4",
-     .channel = FuriHalAdcChannel9,
-     .pwm_output = FuriHalPwmOutputIdLptim2PA4,
+     .channel = FuriHalAdcChannel12,
      .number = 4,
      .debug = false},
     {.pin = &gpio_ext_pb3,
      .name = "PB3",
      .channel = FuriHalAdcChannelNone,
      .number = 5,
-     .debug = false},
+     .debug = true},
     {.pin = &gpio_ext_pb2,
      .name = "PB2",
      .channel = FuriHalAdcChannelNone,
@@ -99,7 +100,7 @@ const GpioPinRecord gpio_pins[] = {
      .debug = false},
     {.pin = &gpio_ext_pc3,
      .name = "PC3",
-     .channel = FuriHalAdcChannel4,
+     .channel = FuriHalAdcChannelNone,
      .number = 7,
      .debug = false},
     // GND: 8
@@ -128,12 +129,12 @@ const GpioPinRecord gpio_pins[] = {
      .debug = true},
     {.pin = &gpio_ext_pc1,
      .name = "PC1",
-     .channel = FuriHalAdcChannel2,
+     .channel = FuriHalAdcChannelNone,
      .number = 15,
      .debug = false},
     {.pin = &gpio_ext_pc0,
      .name = "PC0",
-     .channel = FuriHalAdcChannel1,
+     .channel = FuriHalAdcChannelNone,
      .number = 16,
      .debug = false},
     {.pin = &gpio_ibutton,
@@ -158,6 +159,7 @@ const GpioPinRecord gpio_pins[] = {
 
 const size_t gpio_pins_count = COUNT_OF(gpio_pins);
 
+// OK sits on PH3/BOOT0, which the board pulls down: it switches to 3V3, all others to GND
 const InputPin input_pins[] = {
     {.gpio = &gpio_button_up, .key = InputKeyUp, .inverted = true, .name = "Up"},
     {.gpio = &gpio_button_down, .key = InputKeyDown, .inverted = true, .name = "Down"},
@@ -199,9 +201,9 @@ void furi_hal_resources_init_early(void) {
 
     // Explicit, surviving reset, pulls
     LL_PWR_EnablePUPDCfg();
-    LL_PWR_EnableGPIOPullDown(LL_PWR_GPIO_A, LL_PWR_GPIO_BIT_8); // gpio_vibro
-    LL_PWR_EnableGPIOPullDown(LL_PWR_GPIO_B, LL_PWR_GPIO_BIT_8); // gpio_speaker
     LL_PWR_EnableGPIOPullDown(LL_PWR_GPIO_B, LL_PWR_GPIO_BIT_9); // gpio_infrared_tx
+    // Set by the original firmware, survives a reset and would fight the pull up of the button
+    LL_PWR_DisableGPIOPullDown(LL_PWR_GPIO_A, LL_PWR_GPIO_BIT_8); // gpio_button_right
 
     // SD Card stepdown control
     furi_hal_gpio_write(&gpio_periph_power, 1);
@@ -254,7 +256,8 @@ void furi_hal_resources_init(void) {
 
     furi_hal_gpio_init(&gpio_ibutton, GpioModeAnalog, GpioPullNo, GpioSpeedLow);
 
-    furi_hal_gpio_init(&gpio_nfc_irq_rfid_pull, GpioModeInterruptRise, GpioPullNo, GpioSpeedLow);
+    // Pulled down: without a NFC chip the line would float
+    furi_hal_gpio_init(&gpio_nfc_irq_rfid_pull, GpioModeInterruptRise, GpioPullDown, GpioSpeedLow);
 
     furi_hal_gpio_init(&gpio_rf_sw_0, GpioModeOutputPushPull, GpioPullNo, GpioSpeedLow);
 

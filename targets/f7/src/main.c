@@ -4,6 +4,10 @@
 #include <alt_boot.h>
 #include <update_util/update_operation.h>
 
+#include <stm32wbxx_ll_cortex.h>
+#include <stm32wbxx_ll_exti.h>
+#include <stm32wbxx_ll_pwr.h>
+
 #define TAG "Main"
 
 int32_t init_task(void* context) {
@@ -19,6 +23,42 @@ int32_t init_task(void* context) {
 
     return 0;
 }
+
+#ifndef FURI_RAM_EXEC
+/* "Off" state of the DIY board, entered right after a reset: core2 and all modules are not started
+ * yet and the display is kept in reset. Stop2 until Back is pressed, then a regular boot. */
+FURI_NORETURN static void flipper_boot_off(void) {
+    furi_hal_rtc_set_boot_mode(FuriHalRtcBootModeNormal);
+
+    __disable_irq();
+    __set_BASEPRI(0); // would keep the button from waking up WFI
+    SysTick->CTRL = 0;
+    for(size_t i = 0; i < COUNT_OF(NVIC->ICER); i++) {
+        NVIC->ICER[i] = 0xFFFFFFFFU;
+        NVIC->ICPR[i] = 0xFFFFFFFFU;
+    }
+
+    furi_hal_gpio_write(&gpio_display_rst_n, false);
+
+    // Interrupts stay masked: the pending button interrupt only wakes up WFI
+    furi_hal_gpio_init(&gpio_button_back, GpioModeInterruptFall, GpioPullUp, GpioSpeedLow);
+    NVIC_EnableIRQ(EXTI9_5_IRQn);
+
+    LL_PWR_SetPowerMode(LL_PWR_MODE_STOP2);
+    LL_C2_PWR_SetPowerMode(LL_PWR_MODE_SHUTDOWN);
+    LL_LPM_EnableDeepSleep();
+
+    while(true) {
+        LL_EXTI_ClearFlag_0_31(gpio_button_back.pin);
+        NVIC_ClearPendingIRQ(EXTI9_5_IRQn);
+        __DSB();
+        if(!furi_hal_gpio_read(&gpio_button_back)) break;
+        __WFI();
+    }
+
+    furi_hal_power_reset();
+}
+#endif
 
 int main(void) {
     // Initialize FURI layer
@@ -46,6 +86,8 @@ int main(void) {
         furi_hal_rtc_set_boot_mode(FuriHalRtcBootModeNormal);
         flipper_boot_dfu_exec();
         furi_hal_power_reset();
+    } else if(boot_mode == FuriHalRtcBootModeOff) {
+        flipper_boot_off();
     } else if(boot_mode == FuriHalRtcBootModeUpdate) {
         furi_hal_light_sequence("rgb BR");
         // Do update

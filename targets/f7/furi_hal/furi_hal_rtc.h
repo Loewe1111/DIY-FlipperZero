@@ -32,6 +32,7 @@ typedef enum {
     FuriHalRtcBootModePreUpdate, /**< Boot to Update, pre update */
     FuriHalRtcBootModeUpdate, /**< Boot to Update, main */
     FuriHalRtcBootModePostUpdate, /**< Boot to Update, post update */
+    FuriHalRtcBootModeOff, /**< DIY board: sleep right after boot until Back is pressed */
 } FuriHalRtcBootMode;
 
 typedef enum {

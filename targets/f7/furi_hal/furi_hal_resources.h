@@ -112,26 +112,39 @@ extern const GpioPin gpio_periph_power;
 extern const GpioPin gpio_usb_dm;
 extern const GpioPin gpio_usb_dp;
 
-#define BUTTON_BACK_GPIO_Port  GPIOC
-#define BUTTON_BACK_Pin        LL_GPIO_PIN_13
-#define BUTTON_DOWN_GPIO_Port  GPIOC
-#define BUTTON_DOWN_Pin        LL_GPIO_PIN_6
-#define BUTTON_LEFT_GPIO_Port  GPIOB
-#define BUTTON_LEFT_Pin        LL_GPIO_PIN_11
+/*
+ * DIY board: WeAct STM32WB55CGU6 (48 pin package).
+ *
+ * Every button needs its own EXTI line (= pin number). Lines already in use elsewhere:
+ * 2 (NFC IRQ PA2, external CC1101 G0 PB2), 7 (expansion detection on UART RX PB7).
+ * Line 8 is shared with iButton (PB8): iButton emulation is not possible with this layout.
+ *
+ * Display, SD card, CC1101 and the external header share one bus: SCK PB3, MISO PB4, MOSI PB5.
+ *
+ * Functions that this board does not have (vibro, speaker, RFID, card detect, RF switch, power I2C)
+ * keep their names, but point to pads that are not bonded out on the 48 pin package. This keeps
+ * the firmware API identical to the original, so unmodified apps can be used.
+ */
+#define BUTTON_BACK_GPIO_Port GPIOA
+#define BUTTON_BACK_Pin       LL_GPIO_PIN_9
+#define BUTTON_DOWN_GPIO_Port GPIOA
+#define BUTTON_DOWN_Pin       LL_GPIO_PIN_5
+#define BUTTON_LEFT_GPIO_Port GPIOA
+#define BUTTON_LEFT_Pin       LL_GPIO_PIN_6
 #define BUTTON_OK_GPIO_Port    GPIOH
 #define BUTTON_OK_Pin          LL_GPIO_PIN_3
-#define BUTTON_RIGHT_GPIO_Port GPIOB
-#define BUTTON_RIGHT_Pin       LL_GPIO_PIN_12
-#define BUTTON_UP_GPIO_Port    GPIOB
-#define BUTTON_UP_Pin          LL_GPIO_PIN_10
+#define BUTTON_RIGHT_GPIO_Port GPIOA
+#define BUTTON_RIGHT_Pin       LL_GPIO_PIN_8
+#define BUTTON_UP_GPIO_Port GPIOA
+#define BUTTON_UP_Pin       LL_GPIO_PIN_4
 
-#define CC1101_CS_GPIO_Port GPIOD
-#define CC1101_CS_Pin       LL_GPIO_PIN_0
+#define CC1101_CS_GPIO_Port GPIOA
+#define CC1101_CS_Pin       LL_GPIO_PIN_15
 #define CC1101_G0_GPIO_Port GPIOA
 #define CC1101_G0_Pin       LL_GPIO_PIN_1
 
-#define DISPLAY_CS_GPIO_Port  GPIOC
-#define DISPLAY_CS_Pin        LL_GPIO_PIN_11
+#define DISPLAY_CS_GPIO_Port GPIOA
+#define DISPLAY_CS_Pin       LL_GPIO_PIN_3
 #define DISPLAY_DI_GPIO_Port  GPIOB
 #define DISPLAY_DI_Pin        LL_GPIO_PIN_1
 #define DISPLAY_RST_GPIO_Port GPIOB
@@ -146,21 +159,22 @@ extern const GpioPin gpio_usb_dp;
 #define NFC_CS_Pin       LL_GPIO_PIN_4
 
 #define PA4_GPIO_Port GPIOA
-#define PA4_Pin       LL_GPIO_PIN_4
-#define PA6_GPIO_Port GPIOA
-#define PA6_Pin       LL_GPIO_PIN_6
-#define PA7_GPIO_Port GPIOA
-#define PA7_Pin       LL_GPIO_PIN_7
+#define PA4_Pin       LL_GPIO_PIN_7 // external SPI CS, PA4 is a button
+#define PA6_GPIO_Port GPIOB
+#define PA6_Pin       LL_GPIO_PIN_4 // shared SPI bus
+#define PA7_GPIO_Port GPIOB
+#define PA7_Pin       LL_GPIO_PIN_5 // shared SPI bus
 #define PB2_GPIO_Port GPIOB
 #define PB2_Pin       LL_GPIO_PIN_2
 #define PB3_GPIO_Port GPIOB
 #define PB3_Pin       LL_GPIO_PIN_3
+// PC0, PC1 and PC3 of the original header are not bonded out: no free pin is left for them
 #define PC0_GPIO_Port GPIOC
 #define PC0_Pin       LL_GPIO_PIN_0
 #define PC1_GPIO_Port GPIOC
 #define PC1_Pin       LL_GPIO_PIN_1
 #define PC3_GPIO_Port GPIOC
-#define PC3_Pin       LL_GPIO_PIN_3
+#define PC3_Pin       LL_GPIO_PIN_12
 
 #define QUARTZ_32MHZ_IN_GPIO_Port  GPIOC
 #define QUARTZ_32MHZ_IN_Pin        LL_GPIO_PIN_14
@@ -173,44 +187,44 @@ extern const GpioPin gpio_usb_dp;
 #define RFID_PULL_Pin          LL_GPIO_PIN_2
 #define RFID_RF_IN_GPIO_Port   GPIOC
 #define RFID_RF_IN_Pin         LL_GPIO_PIN_5
-#define RFID_CARRIER_GPIO_Port GPIOA
-#define RFID_CARRIER_Pin       LL_GPIO_PIN_15
+#define RFID_CARRIER_GPIO_Port GPIOB
+#define RFID_CARRIER_Pin       LL_GPIO_PIN_15 // not bonded out
 
 #define RF_SW_0_GPIO_Port GPIOC
 #define RF_SW_0_Pin       LL_GPIO_PIN_4
 
 #define SD_CD_GPIO_Port GPIOC
 #define SD_CD_Pin       LL_GPIO_PIN_10
-#define SD_CS_GPIO_Port GPIOC
-#define SD_CS_Pin       LL_GPIO_PIN_12
+#define SD_CS_GPIO_Port GPIOA
+#define SD_CS_Pin       LL_GPIO_PIN_10
 
 #define SPEAKER_GPIO_Port GPIOB
-#define SPEAKER_Pin       LL_GPIO_PIN_8
+#define SPEAKER_Pin       LL_GPIO_PIN_12 // not bonded out
 
-#define VIBRO_GPIO_Port GPIOA
-#define VIBRO_Pin       LL_GPIO_PIN_8
+#define VIBRO_GPIO_Port GPIOB
+#define VIBRO_Pin       LL_GPIO_PIN_11 // not bonded out
 
 #define iBTN_GPIO_Port GPIOB
-#define iBTN_Pin       LL_GPIO_PIN_14
+#define iBTN_Pin       LL_GPIO_PIN_8
 
 #define USART1_TX_Pin  LL_GPIO_PIN_6
 #define USART1_TX_Port GPIOB
 #define USART1_RX_Pin  LL_GPIO_PIN_7
 #define USART1_RX_Port GPIOB
 
-#define SPI_D_MISO_GPIO_Port GPIOC
-#define SPI_D_MISO_Pin       LL_GPIO_PIN_2
+#define SPI_D_MISO_GPIO_Port GPIOB
+#define SPI_D_MISO_Pin       LL_GPIO_PIN_4
 #define SPI_D_MOSI_GPIO_Port GPIOB
-#define SPI_D_MOSI_Pin       LL_GPIO_PIN_15
-#define SPI_D_SCK_GPIO_Port  GPIOD
-#define SPI_D_SCK_Pin        LL_GPIO_PIN_1
+#define SPI_D_MOSI_Pin       LL_GPIO_PIN_5
+#define SPI_D_SCK_GPIO_Port GPIOB
+#define SPI_D_SCK_Pin       LL_GPIO_PIN_3
 
 #define SPI_R_MISO_GPIO_Port GPIOB
 #define SPI_R_MISO_Pin       LL_GPIO_PIN_4
 #define SPI_R_MOSI_GPIO_Port GPIOB
 #define SPI_R_MOSI_Pin       LL_GPIO_PIN_5
-#define SPI_R_SCK_GPIO_Port  GPIOA
-#define SPI_R_SCK_Pin        LL_GPIO_PIN_5
+#define SPI_R_SCK_GPIO_Port GPIOB
+#define SPI_R_SCK_Pin       LL_GPIO_PIN_3
 
 #define NFC_IRQ_Pin       RFID_PULL_Pin
 #define NFC_IRQ_GPIO_Port RFID_PULL_GPIO_Port

@@ -73,6 +73,64 @@ const LL_SPI_InitTypeDef furi_hal_spi_preset_1edge_low_2m = {
     .CRCPoly = 7,
 };
 
+/* Clocks for hand wired modules, 64 MHz / divider. Raise the divider if a module is unstable */
+
+// 2 MHz (original 4 MHz)
+static const LL_SPI_InitTypeDef furi_hal_spi_diy_display = {
+    .Mode = LL_SPI_MODE_MASTER,
+    .TransferDirection = LL_SPI_FULL_DUPLEX,
+    .DataWidth = LL_SPI_DATAWIDTH_8BIT,
+    .ClockPolarity = LL_SPI_POLARITY_LOW,
+    .ClockPhase = LL_SPI_PHASE_1EDGE,
+    .NSS = LL_SPI_NSS_SOFT,
+    .BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV32,
+    .BitOrder = LL_SPI_MSB_FIRST,
+    .CRCCalculation = LL_SPI_CRCCALCULATION_DISABLE,
+    .CRCPoly = 7,
+};
+
+// 8 MHz (original 32 MHz)
+static const LL_SPI_InitTypeDef furi_hal_spi_diy_sd_fast = {
+    .Mode = LL_SPI_MODE_MASTER,
+    .TransferDirection = LL_SPI_FULL_DUPLEX,
+    .DataWidth = LL_SPI_DATAWIDTH_8BIT,
+    .ClockPolarity = LL_SPI_POLARITY_LOW,
+    .ClockPhase = LL_SPI_PHASE_1EDGE,
+    .NSS = LL_SPI_NSS_SOFT,
+    .BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV8,
+    .BitOrder = LL_SPI_MSB_FIRST,
+    .CRCCalculation = LL_SPI_CRCCALCULATION_DISABLE,
+    .CRCPoly = 7,
+};
+
+// 250 kHz, card init must stay below 400 kHz
+static const LL_SPI_InitTypeDef furi_hal_spi_diy_sd_slow = {
+    .Mode = LL_SPI_MODE_MASTER,
+    .TransferDirection = LL_SPI_FULL_DUPLEX,
+    .DataWidth = LL_SPI_DATAWIDTH_8BIT,
+    .ClockPolarity = LL_SPI_POLARITY_LOW,
+    .ClockPhase = LL_SPI_PHASE_1EDGE,
+    .NSS = LL_SPI_NSS_SOFT,
+    .BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV256,
+    .BitOrder = LL_SPI_MSB_FIRST,
+    .CRCCalculation = LL_SPI_CRCCALCULATION_DISABLE,
+    .CRCPoly = 7,
+};
+
+// 2 MHz (original 8 MHz)
+static const LL_SPI_InitTypeDef furi_hal_spi_diy_subghz = {
+    .Mode = LL_SPI_MODE_MASTER,
+    .TransferDirection = LL_SPI_FULL_DUPLEX,
+    .DataWidth = LL_SPI_DATAWIDTH_8BIT,
+    .ClockPolarity = LL_SPI_POLARITY_LOW,
+    .ClockPhase = LL_SPI_PHASE_1EDGE,
+    .NSS = LL_SPI_NSS_SOFT,
+    .BaudRate = LL_SPI_BAUDRATEPRESCALER_DIV32,
+    .BitOrder = LL_SPI_MSB_FIRST,
+    .CRCCalculation = LL_SPI_CRCCALCULATION_DISABLE,
+    .CRCPoly = 7,
+};
+
 /* SPI Buses */
 
 FuriMutex* furi_hal_spi_bus_r_mutex = NULL;
@@ -88,12 +146,13 @@ void furi_hal_spi_config_deinit_early(void) {
 }
 
 void furi_hal_spi_config_init(void) {
-    furi_hal_spi_bus_init(&furi_hal_spi_bus_r);
-
+    // Bus itself is already initialized in furi_hal_spi_config_init_early
     furi_hal_spi_bus_handle_init(&furi_hal_spi_bus_handle_subghz);
     furi_hal_spi_bus_handle_init(&furi_hal_spi_bus_handle_nfc);
     furi_hal_spi_bus_handle_init(&furi_hal_spi_bus_handle_sd_fast);
     furi_hal_spi_bus_handle_init(&furi_hal_spi_bus_handle_sd_slow);
+    // Keep CS of an external module high, it sits on the same bus
+    furi_hal_spi_bus_handle_init(&furi_hal_spi_bus_handle_external);
 
     FURI_LOG_I(TAG, "Init OK");
 }
@@ -120,29 +179,11 @@ FuriHalSpiBus furi_hal_spi_bus_r = {
     .callback = furi_hal_spi_bus_r_event_callback,
 };
 
-FuriMutex* furi_hal_spi_bus_d_mutex = NULL;
-
-static void furi_hal_spi_bus_d_event_callback(FuriHalSpiBus* bus, FuriHalSpiBusEvent event) {
-    if(event == FuriHalSpiBusEventInit) {
-        furi_hal_spi_bus_d_mutex = furi_mutex_alloc(FuriMutexTypeNormal);
-        bus->current_handle = NULL;
-    } else if(event == FuriHalSpiBusEventDeinit) {
-        furi_mutex_free(furi_hal_spi_bus_d_mutex);
-    } else if(event == FuriHalSpiBusEventLock) {
-        furi_check(furi_mutex_acquire(furi_hal_spi_bus_d_mutex, FuriWaitForever) == FuriStatusOk);
-    } else if(event == FuriHalSpiBusEventUnlock) {
-        furi_check(furi_mutex_release(furi_hal_spi_bus_d_mutex) == FuriStatusOk);
-    } else if(event == FuriHalSpiBusEventActivate) {
-        furi_hal_bus_enable(FuriHalBusSPI2);
-    } else if(event == FuriHalSpiBusEventDeactivate) {
-        furi_hal_bus_disable(FuriHalBusSPI2);
-    }
-}
-
-FuriHalSpiBus furi_hal_spi_bus_d = {
-    .spi = SPI2,
-    .callback = furi_hal_spi_bus_d_event_callback,
-};
+// Display and SD card share SPI1 with everything else on this board: same bus, second name
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wredundant-decls"
+extern FuriHalSpiBus furi_hal_spi_bus_d __attribute__((alias("furi_hal_spi_bus_r")));
+#pragma GCC diagnostic pop
 
 /* SPI Bus Handles */
 
@@ -307,7 +348,7 @@ inline static void furi_hal_spi_bus_nfc_handle_event_callback(
 static void furi_hal_spi_bus_handle_subghz_event_callback(
     const FuriHalSpiBusHandle* handle,
     FuriHalSpiBusHandleEvent event) {
-    furi_hal_spi_bus_r_handle_event_callback(handle, event, &furi_hal_spi_preset_1edge_low_8m);
+    furi_hal_spi_bus_r_handle_event_callback(handle, event, &furi_hal_spi_diy_subghz);
 }
 
 const FuriHalSpiBusHandle furi_hal_spi_bus_handle_subghz = {
@@ -350,51 +391,10 @@ const FuriHalSpiBusHandle furi_hal_spi_bus_handle_external = {
     .cs = &gpio_ext_pa4,
 };
 
-inline static void furi_hal_spi_bus_d_handle_event_callback(
-    const FuriHalSpiBusHandle* handle,
-    FuriHalSpiBusHandleEvent event,
-    const LL_SPI_InitTypeDef* preset) {
-    if(event == FuriHalSpiBusHandleEventInit) {
-        furi_hal_gpio_write(handle->cs, true);
-        furi_hal_gpio_init(handle->cs, GpioModeOutputPushPull, GpioPullUp, GpioSpeedVeryHigh);
-
-        furi_hal_gpio_init_ex(
-            handle->miso,
-            GpioModeAltFunctionPushPull,
-            GpioPullNo,
-            GpioSpeedVeryHigh,
-            GpioAltFn5SPI2);
-        furi_hal_gpio_init_ex(
-            handle->mosi,
-            GpioModeAltFunctionPushPull,
-            GpioPullNo,
-            GpioSpeedVeryHigh,
-            GpioAltFn5SPI2);
-        furi_hal_gpio_init_ex(
-            handle->sck,
-            GpioModeAltFunctionPushPull,
-            GpioPullNo,
-            GpioSpeedVeryHigh,
-            GpioAltFn5SPI2);
-
-    } else if(event == FuriHalSpiBusHandleEventDeinit) {
-        furi_hal_gpio_write(handle->cs, true);
-        furi_hal_gpio_init(handle->cs, GpioModeAnalog, GpioPullUp, GpioSpeedLow);
-    } else if(event == FuriHalSpiBusHandleEventActivate) {
-        LL_SPI_Init(handle->bus->spi, (LL_SPI_InitTypeDef*)preset);
-        LL_SPI_SetRxFIFOThreshold(handle->bus->spi, LL_SPI_RX_FIFO_TH_QUARTER);
-        LL_SPI_Enable(handle->bus->spi);
-        furi_hal_gpio_write(handle->cs, false);
-    } else if(event == FuriHalSpiBusHandleEventDeactivate) {
-        furi_hal_gpio_write(handle->cs, true);
-        LL_SPI_Disable(handle->bus->spi);
-    }
-}
-
 static void furi_hal_spi_bus_handle_display_event_callback(
     const FuriHalSpiBusHandle* handle,
     FuriHalSpiBusHandleEvent event) {
-    furi_hal_spi_bus_d_handle_event_callback(handle, event, &furi_hal_spi_preset_1edge_low_4m);
+    furi_hal_spi_bus_r_handle_event_callback(handle, event, &furi_hal_spi_diy_display);
 }
 
 const FuriHalSpiBusHandle furi_hal_spi_bus_handle_display = {
@@ -409,7 +409,7 @@ const FuriHalSpiBusHandle furi_hal_spi_bus_handle_display = {
 static void furi_hal_spi_bus_handle_sd_fast_event_callback(
     const FuriHalSpiBusHandle* handle,
     FuriHalSpiBusHandleEvent event) {
-    furi_hal_spi_bus_d_handle_event_callback(handle, event, &furi_hal_spi_preset_1edge_low_16m);
+    furi_hal_spi_bus_r_handle_event_callback(handle, event, &furi_hal_spi_diy_sd_fast);
 }
 
 const FuriHalSpiBusHandle furi_hal_spi_bus_handle_sd_fast = {
@@ -424,7 +424,7 @@ const FuriHalSpiBusHandle furi_hal_spi_bus_handle_sd_fast = {
 static void furi_hal_spi_bus_handle_sd_slow_event_callback(
     const FuriHalSpiBusHandle* handle,
     FuriHalSpiBusHandleEvent event) {
-    furi_hal_spi_bus_d_handle_event_callback(handle, event, &furi_hal_spi_preset_1edge_low_2m);
+    furi_hal_spi_bus_r_handle_event_callback(handle, event, &furi_hal_spi_diy_sd_slow);
 }
 
 const FuriHalSpiBusHandle furi_hal_spi_bus_handle_sd_slow = {
