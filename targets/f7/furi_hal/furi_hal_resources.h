@@ -116,7 +116,7 @@ extern const GpioPin gpio_usb_dp;
  * DIY board: WeAct STM32WB55CGU6 (48 pin package).
  *
  * Every button needs its own EXTI line (= pin number). Lines already in use elsewhere:
- * 2 (NFC IRQ PA2, external CC1101 G0 PB2), 7 (expansion detection on UART RX PB7).
+ * 2 (external CC1101 G0 PB2), 7 (expansion detection on UART RX PB7).
  * Line 8 is shared with iButton (PB8): iButton emulation is not possible with this layout.
  *
  * Display, SD card, CC1101 and the external header share one bus: SCK PB3, MISO PB4, MOSI PB5.
@@ -183,8 +183,8 @@ extern const GpioPin gpio_usb_dp;
 
 #define RFID_OUT_GPIO_Port     GPIOB
 #define RFID_OUT_Pin           LL_GPIO_PIN_13
-#define RFID_PULL_GPIO_Port    GPIOA
-#define RFID_PULL_Pin          LL_GPIO_PIN_2
+#define RFID_PULL_GPIO_Port    GPIOC
+#define RFID_PULL_Pin          LL_GPIO_PIN_11 // not bonded out, PA2 measures the battery
 #define RFID_RF_IN_GPIO_Port   GPIOC
 #define RFID_RF_IN_Pin         LL_GPIO_PIN_5
 #define RFID_CARRIER_GPIO_Port GPIOB

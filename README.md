@@ -24,10 +24,11 @@ this version run without being rebuilt.
 | Infrared, games | works (breadboard prototype) |
 | Sub-GHz with CC1101 | implemented, not tested yet |
 | Power off, reboot and DFU from the menu | implemented, not tested yet |
+| Battery voltage with a voltage divider (optional) | implemented, not tested yet |
 | External SPI modules, UART, reading iButton | not tested yet |
 | iButton emulation | does not work, do not start it (shares its interrupt with "Right") |
 | NFC | not adapted |
-| 125 kHz RFID, speaker, vibration, LED, battery gauge | no hardware support planned |
+| 125 kHz RFID, speaker, vibration, LED | no hardware support planned |
 
 ## Wiring
 
@@ -52,6 +53,18 @@ Every button has its own interrupt. No shift register (SN74HC165N) and no resist
 | iButton | PB8 |
 | External SPI module | CS PA7, GDO0/CE PB2 |
 | UART | TX PB6, RX PB7 |
+| Battery voltage (optional) | PA2, see below |
+
+### Battery voltage (optional)
+
+For a **single LiPo cell (4.2 V max.)** only, more cells can damage the board:
+
+- 100 kΩ from battery plus to PA2
+- 100 kΩ from PA2 to GND
+- 100 nF from PA2 to GND
+
+Connect the divider directly to the battery, not to the output of a boost converter. The board and the battery need a
+common GND. The firmware detects the divider on its own.
 
 ## Installation
 
@@ -80,7 +93,10 @@ required tools. The result is `build/f7-firmware-C/firmware.dfu`.
 ## Differences from the original
 
 - **Power off** puts the processor into deep sleep, "Back" wakes it up. The modules stay powered.
-- **Battery:** there is no gauge chip, so a fixed 100 % is shown.
+- **Battery:** there is no gauge chip. With the divider at PA2, the voltage is measured and the charge level is
+  estimated from it, so it reads too high while charging. Without the divider, a fixed 100 % and 4.2 V are shown.
+- **ADC:** this chip package has no VREF+ pin, so the internal 2.048 V / 2.5 V reference must stay off. Measurements
+  use the supply voltage as the reference and correct for its actual value. This also applies to apps.
 - **SPI clock:** SD 8 MHz, display 2 MHz, CC1101 2 MHz. If you see SD errors or display glitches, increase the divider
   (`furi_hal_spi_diy_*`) in [`furi_hal_spi_config.c`](targets/f7/furi_hal/furi_hal_spi_config.c).
 - **Pins without a function** on this board (C0, C1 and C3 of the header, vibration and others) are mapped to pads that

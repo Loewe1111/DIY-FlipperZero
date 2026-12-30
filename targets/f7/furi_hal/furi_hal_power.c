@@ -1,3 +1,5 @@
+#include "furi_hal_power_i.h"
+#include "furi_hal_adc_i.h"
 #include <furi_hal_power.h>
 #include <furi_hal_clock.h>
 #include <furi_hal_bt.h>
@@ -19,10 +21,17 @@
 
 #define TAG "FuriHalPower"
 
-/* DIY board: there is no charger and no fuel gauge, so nothing can be measured.
- * Fixed values of a full battery are reported, to keep apps and the updater working. */
+/* DIY board: there is no charger and no fuel gauge. The voltage of a single LiPo cell can be
+ * measured with an optional divider: battery plus - 100k - PA2 - 100k - GND, 100nF from PA2 to GND.
+ * Without the divider the values of a full battery are reported, to keep apps and the updater
+ * working. */
 #define DIY_BATTERY_PCT      (100)
 #define DIY_BATTERY_VOLTAGE  (4.2f)
+#define DIY_BATTERY_DIVIDER  (2.0f)
+#define DIY_BATTERY_CHANNEL  (FuriHalAdcChannel7)
+#define DIY_BATTERY_PERIOD   (5000)
+// Below this voltage at the pulled down pin (mV) there is no divider, or no battery
+#define DIY_BATTERY_PRESENT  (250.0f)
 #define DIY_BATTERY_CAPACITY (2100)
 #define DIY_TEMPERATURE      (25.0f)
 
@@ -43,12 +52,42 @@ typedef struct {
     volatile uint8_t suppress_charge;
 
     bool otg_enabled;
+
+    bool battery_measured;
+    uint32_t battery_tick;
+    float battery_voltage;
+    uint8_t battery_pct;
 } FuriHalPower;
 
 static volatile FuriHalPower furi_hal_power = {
     .insomnia = 0,
     .suppress_charge = 0,
     .otg_enabled = false,
+    .battery_measured = false,
+    .battery_tick = 0,
+    .battery_voltage = DIY_BATTERY_VOLTAGE,
+    .battery_pct = DIY_BATTERY_PCT,
+};
+
+static const GpioPin furi_hal_power_battery_gpio = {.port = GPIOA, .pin = LL_GPIO_PIN_2};
+
+// Typical discharge curve of a LiPo cell under light load
+static const struct {
+    float voltage;
+    float pct;
+} furi_hal_power_battery_curve[] = {
+    {4.18f, 100},
+    {4.10f, 90},
+    {4.02f, 80},
+    {3.95f, 70},
+    {3.87f, 60},
+    {3.84f, 50},
+    {3.80f, 40},
+    {3.77f, 30},
+    {3.73f, 20},
+    {3.69f, 10},
+    {3.61f, 5},
+    {3.30f, 0},
 };
 
 void furi_hal_power_init(void) {
@@ -203,8 +242,85 @@ void furi_hal_power_sleep(void) {
     }
 }
 
+static float furi_hal_power_battery_voltage_to_pct(float voltage) {
+    if(voltage >= furi_hal_power_battery_curve[0].voltage) return 100.0f;
+
+    for(size_t i = 1; i < COUNT_OF(furi_hal_power_battery_curve); i++) {
+        const float low = furi_hal_power_battery_curve[i].voltage;
+        const float low_pct = furi_hal_power_battery_curve[i].pct;
+        if(voltage >= low) {
+            const float high = furi_hal_power_battery_curve[i - 1].voltage;
+            const float high_pct = furi_hal_power_battery_curve[i - 1].pct;
+            return low_pct + (voltage - low) * (high_pct - low_pct) / (high - low);
+        }
+    }
+
+    return 0.0f;
+}
+
+void furi_hal_power_battery_update(void) {
+    const uint32_t tick = furi_get_tick();
+    if(furi_hal_power.battery_tick &&
+       (tick - furi_hal_power.battery_tick) < furi_ms_to_ticks(DIY_BATTERY_PERIOD)) {
+        return;
+    }
+
+    // An app is using the ADC: keep the last values and try again on the next call
+    FuriHalAdcHandle* adc = furi_hal_adc_try_acquire();
+    if(!adc) return;
+    furi_hal_power.battery_tick = MAX(tick, 1UL);
+
+    furi_hal_adc_configure_ex(
+        adc,
+        FuriHalAdcScale2500,
+        FuriHalAdcClockSync64,
+        FuriHalAdcOversample16,
+        FuriHalAdcSamplingtime640_5);
+
+    // An open pin would float and show anything. The internal pull down empties it, but can only
+    // lower the voltage of a connected divider.
+    const GpioPin* gpio = &furi_hal_power_battery_gpio;
+    furi_hal_gpio_init(gpio, GpioModeInput, GpioPullDown, GpioSpeedLow);
+    furi_delay_ms(20);
+    furi_hal_gpio_init(gpio, GpioModeAnalog, GpioPullNo, GpioSpeedLow);
+    float pin_mv =
+        furi_hal_adc_convert_to_voltage(adc, furi_hal_adc_read(adc, DIY_BATTERY_CHANNEL));
+    const bool present = pin_mv > DIY_BATTERY_PRESENT;
+
+    if(present) {
+        // 50k and 100nF: 5ms time constant
+        furi_delay_ms(50);
+        pin_mv = furi_hal_adc_convert_to_voltage(adc, furi_hal_adc_read(adc, DIY_BATTERY_CHANNEL));
+    }
+
+    furi_hal_adc_release(adc);
+
+    if(!present) {
+        furi_hal_power.battery_measured = false;
+        furi_hal_power.battery_voltage = DIY_BATTERY_VOLTAGE;
+        furi_hal_power.battery_pct = DIY_BATTERY_PCT;
+        return;
+    }
+
+    float voltage = pin_mv * DIY_BATTERY_DIVIDER / 1000.0f;
+    const bool first = !furi_hal_power.battery_measured;
+    if(!first) {
+        // Smooth out short load peaks
+        voltage = furi_hal_power.battery_voltage + (voltage - furi_hal_power.battery_voltage) / 4;
+    }
+
+    const float pct = furi_hal_power_battery_voltage_to_pct(voltage);
+    const float diff = pct - furi_hal_power.battery_pct;
+    // Do not flicker between two neighbouring values
+    if(first || diff >= 1.0f || diff <= -1.0f || pct <= 0.0f || pct >= 100.0f) {
+        furi_hal_power.battery_pct = (uint8_t)(pct + 0.5f);
+    }
+    furi_hal_power.battery_voltage = voltage;
+    furi_hal_power.battery_measured = true;
+}
+
 uint8_t furi_hal_power_get_pct(void) {
-    return DIY_BATTERY_PCT;
+    return furi_hal_power.battery_pct;
 }
 
 uint8_t furi_hal_power_get_bat_health_pct(void) {
@@ -268,7 +384,7 @@ void furi_hal_power_check_otg_status(void) {
 }
 
 uint32_t furi_hal_power_get_battery_remaining_capacity(void) {
-    return DIY_BATTERY_CAPACITY;
+    return DIY_BATTERY_CAPACITY * furi_hal_power.battery_pct / 100;
 }
 
 uint32_t furi_hal_power_get_battery_full_capacity(void) {
@@ -281,7 +397,7 @@ uint32_t furi_hal_power_get_battery_design_capacity(void) {
 
 float furi_hal_power_get_battery_voltage(FuriHalPowerIC ic) {
     UNUSED(ic);
-    return DIY_BATTERY_VOLTAGE;
+    return furi_hal_power.battery_voltage;
 }
 
 float furi_hal_power_get_battery_current(FuriHalPowerIC ic) {

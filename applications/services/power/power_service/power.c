@@ -3,6 +3,7 @@
 
 #include <furi.h>
 #include <furi_hal.h>
+#include <furi_hal_power_i.h>
 
 #include <update_util/update_operation.h>
 #include <notification/notification_messages.h>
@@ -243,6 +244,8 @@ static ViewPort* power_battery_view_port_alloc(Power* power) {
 }
 
 static bool power_update_info(Power* power) {
+    furi_hal_power_battery_update();
+
     const PowerInfo info = {
         .is_charging = furi_hal_power_is_charging(),
         .gauge_is_ok = furi_hal_power_gauge_is_ok(),

@@ -1,4 +1,4 @@
-#include <furi_hal_adc.h>
+#include "furi_hal_adc_i.h"
 #include <furi_hal_bus.h>
 #include <furi_hal_cortex.h>
 #include <furi_hal_power.h>
@@ -92,8 +92,8 @@ void furi_hal_adc_init(void) {
     furi_hal_adc_handle->mutex = furi_mutex_alloc(FuriMutexTypeNormal);
 }
 
-FuriHalAdcHandle* furi_hal_adc_acquire(void) {
-    furi_check(furi_mutex_acquire(furi_hal_adc_handle->mutex, FuriWaitForever) == FuriStatusOk);
+static FuriHalAdcHandle* furi_hal_adc_acquire_ex(uint32_t timeout) {
+    if(furi_mutex_acquire(furi_hal_adc_handle->mutex, timeout) != FuriStatusOk) return NULL;
 
     furi_hal_power_insomnia_enter();
 
@@ -102,13 +102,42 @@ FuriHalAdcHandle* furi_hal_adc_acquire(void) {
     return furi_hal_adc_handle;
 }
 
+FuriHalAdcHandle* furi_hal_adc_acquire(void) {
+    FuriHalAdcHandle* handle = furi_hal_adc_acquire_ex(FuriWaitForever);
+    furi_check(handle);
+    return handle;
+}
+
+FuriHalAdcHandle* furi_hal_adc_try_acquire(void) {
+    return furi_hal_adc_acquire_ex(0);
+}
+
+// Measure VDDA by means of the internal reference, which is calibrated in production
+static uint32_t furi_hal_adc_measure_vdda(FuriHalAdcHandle* handle, uint32_t sampling_time) {
+    // Slow internal source, needs the longest sampling time
+    LL_ADC_SetChannelSamplingTime(
+        handle->adc, LL_ADC_CHANNEL_VREFINT, LL_ADC_SAMPLINGTIME_640CYCLES_5);
+
+    // Give the source time to start, the first result is not used
+    furi_hal_cortex_delay_us(LL_ADC_DELAY_VREFINT_STAB_US);
+    furi_hal_adc_read(handle, FuriHalAdcChannelVREFINT);
+
+    const uint32_t samples = 8;
+    uint32_t sum = 0;
+    for(uint32_t i = 0; i < samples; i++) {
+        sum += furi_hal_adc_read(handle, FuriHalAdcChannelVREFINT);
+    }
+    furi_check(sum, "VREF fail");
+
+    LL_ADC_SetChannelSamplingTime(handle->adc, LL_ADC_CHANNEL_VREFINT, sampling_time);
+
+    return (*VREFINT_CAL_ADDR * VREFINT_CAL_VREF * samples + sum / 2) / sum;
+}
+
 void furi_hal_adc_release(FuriHalAdcHandle* handle) {
     furi_check(handle);
 
     if(furi_hal_bus_is_enabled(FuriHalBusADC)) furi_hal_bus_disable(FuriHalBusADC);
-
-    LL_VREFBUF_Disable();
-    LL_VREFBUF_EnableHIZ();
 
     furi_hal_power_insomnia_exit();
 
@@ -140,29 +169,12 @@ void furi_hal_adc_configure_ex(
 
     if(furi_hal_bus_is_enabled(FuriHalBusADC)) furi_hal_bus_disable(FuriHalBusADC);
 
-    uint32_t trim_value = 0;
-    switch(scale) {
-    case FuriHalAdcScale2048:
-        LL_VREFBUF_SetVoltageScaling(LL_VREFBUF_VOLTAGE_SCALE0);
-        trim_value = LL_VREFBUF_SC0_GetCalibration() & 0x3FU;
-        handle->full_scale = 2048;
-        break;
-    case FuriHalAdcScale2500:
-        LL_VREFBUF_SetVoltageScaling(LL_VREFBUF_VOLTAGE_SCALE1);
-        trim_value = LL_VREFBUF_SC1_GetCalibration() & 0x3FU;
-        handle->full_scale = 2500;
-        break;
-    default:
-        furi_crash();
-    }
-    LL_VREFBUF_SetTrimming(trim_value);
-    LL_VREFBUF_Enable();
-    LL_VREFBUF_DisableHIZ();
-
-    timer = furi_hal_cortex_timer_get(500000); // 500ms to stabilize VREF
-    while(!LL_VREFBUF_IsVREFReady()) {
-        furi_check(!furi_hal_cortex_timer_is_expired(timer), "VREF fail");
-    };
+    // The 48 pin package has no VREF+ pin, it is bonded to VDDA: the internal reference buffer
+    // would work against the supply and must stay off. VDDA is the reference, whatever scale is
+    // requested. It is measured at the end of this function.
+    UNUSED(scale);
+    LL_VREFBUF_EnableHIZ();
+    LL_VREFBUF_Disable();
 
     furi_hal_bus_enable(FuriHalBusADC);
 
@@ -242,6 +254,9 @@ void furi_hal_adc_configure_ex(
     LL_ADC_Enable(handle->adc);
     while(LL_ADC_IsActiveFlag_ADRDY(handle->adc) == 0)
         ;
+
+    handle->full_scale =
+        furi_hal_adc_measure_vdda(handle, furi_hal_adc_sampling_time[sampling_time]);
 }
 
 uint16_t furi_hal_adc_read(FuriHalAdcHandle* handle, FuriHalAdcChannel channel) {
