@@ -72,10 +72,12 @@ Every button has its own interrupt. No shift register (SN74HC165N) and no resist
 
 Both pins are on the 4 pin SWD header of the board. A debugger can only connect while the board is held in reset.
 
-- **Backlight:** PA14, high is on. Display with a separate LED cathode: PA14 - 1 kΩ - base of an NPN transistor, emitter
-  to GND, collector to the cathode. Display with only an LED anode: switch 3V3 with a P-channel MOSFET or PNP transistor,
-  which in turn is driven by an NPN transistor at PA14. Keep the series resistor of the backlight in both cases.
-  Without this wiring, the backlight simply stays on.
+- **Backlight:** PA14, high is on.
+  - Up to about 10 mA: move the wire of the LED anode from 3V3 to PA14 and leave the cathode at GND. Keep the series
+    resistor. Measure the current first, the pin is not made for much more.
+  - More than that: use a transistor. With a separate cathode, PA14 - 1 kΩ - base of an NPN transistor, emitter to GND,
+    collector to the cathode.
+  - Without any of this, the backlight simply stays on.
 - **Status LED:** one addressable LED with GRB color order (WS2812B, SK6812): PA13 - 330 Ω - DIN, 100 nF between VDD and
   GND. Supply it from the battery (4.2 V max.) or from 3V3 if the LED allows it, not from 5 V: the 3.3 V data signal
   would be too low. An ordinary four-legged RGB LED needs three PWM pins, which this board does not have left.
