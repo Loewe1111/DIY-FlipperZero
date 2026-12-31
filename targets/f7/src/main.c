@@ -42,6 +42,8 @@ FURI_NORETURN static void flipper_boot_off(void) {
 
     // Interrupts stay masked: the pending button interrupt only wakes up WFI
     furi_hal_gpio_init(&gpio_button_back, GpioModeInterruptFall, GpioPullUp, GpioSpeedLow);
+    // Not done by the init: without it the line stays masked and the button can not wake up the MCU
+    LL_EXTI_EnableIT_0_31(gpio_button_back.pin);
     NVIC_EnableIRQ(EXTI9_5_IRQn);
 
     LL_PWR_SetPowerMode(LL_PWR_MODE_STOP2);
