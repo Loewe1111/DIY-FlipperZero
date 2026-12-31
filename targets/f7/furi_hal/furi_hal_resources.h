@@ -117,11 +117,10 @@ extern const GpioPin gpio_usb_dp;
  *
  * Every button needs its own EXTI line (= pin number). Lines already in use elsewhere:
  * 2 (external CC1101 G0 PB2), 7 (expansion detection on UART RX PB7).
- * Line 8 is shared with iButton (PB8): iButton emulation is not possible with this layout.
  *
  * Display, SD card, CC1101 and the external header share one bus: SCK PB3, MISO PB4, MOSI PB5.
  *
- * Functions that this board does not have (vibro, speaker, RFID, card detect, RF switch, power I2C)
+ * Functions that this board does not have (vibro, iButton, RFID, card detect, RF switch, power I2C)
  * keep their names, but point to pads that are not bonded out on the 48 pin package. This keeps
  * the firmware API identical to the original, so unmodified apps can be used.
  */
@@ -199,13 +198,13 @@ extern const GpioPin gpio_usb_dp;
 #define SD_CS_Pin       LL_GPIO_PIN_10
 
 #define SPEAKER_GPIO_Port GPIOB
-#define SPEAKER_Pin       LL_GPIO_PIN_12 // not bonded out
+#define SPEAKER_Pin       LL_GPIO_PIN_8 // TIM16 CH1, as on the original
 
 #define VIBRO_GPIO_Port GPIOB
 #define VIBRO_Pin       LL_GPIO_PIN_11 // not bonded out
 
-#define iBTN_GPIO_Port GPIOB
-#define iBTN_Pin       LL_GPIO_PIN_8
+#define iBTN_GPIO_Port GPIOD
+#define iBTN_Pin       LL_GPIO_PIN_14 // not bonded out, PB8 is the speaker
 
 #define USART1_TX_Pin  LL_GPIO_PIN_6
 #define USART1_TX_Port GPIOB

@@ -26,10 +26,11 @@ this version run without being rebuilt.
 | Power off from the menu, wake up with "Back" | works |
 | Reboot and DFU from the menu | implemented, not tested yet |
 | Battery voltage with a voltage divider (optional) | implemented, not tested yet |
-| External SPI modules, UART, reading iButton | not tested yet |
-| iButton emulation | does not work, do not start it (shares its interrupt with "Right") |
+| Sound with a piezo (optional) | implemented, not tested yet |
+| External SPI modules, UART | not tested yet |
+| iButton | not available, its pin is used for sound |
 | NFC | not adapted |
-| 125 kHz RFID, speaker, vibration, LED | no hardware support planned |
+| 125 kHz RFID, vibration, LED | no hardware support planned |
 
 ## Wiring
 
@@ -51,10 +52,17 @@ Every button has its own interrupt. No shift register (SN74HC165N) and no resist
 | SD card | CS PA10 |
 | CC1101 | CS PA15, GDO0 PA1 |
 | Infrared | transmitter PB9, receiver PA0 |
-| iButton | PB8 |
+| Speaker (optional) | PB8, see below |
 | External SPI module | CS PA7, GDO0/CE PB2 |
 | UART | TX PB6, RX PB7 |
 | Battery voltage (optional) | PA2, see below |
+
+### Speaker (optional)
+
+- **Passive piezo:** PB8 - 100 Ω - piezo - GND. It has to be a passive one: an active buzzer only knows its own tone.
+- **Small speaker or magnetic buzzer:** do not connect it to the pin directly, it draws too much current. Use an NPN
+  transistor: PB8 - 1 kΩ - base, emitter to GND, speaker between 3V3 and collector, with a series resistor that suits
+  the speaker and a diode across the speaker (cathode to 3V3).
 
 ### Battery voltage (optional)
 

@@ -202,6 +202,7 @@ void furi_hal_resources_init_early(void) {
     // Explicit, surviving reset, pulls
     LL_PWR_EnablePUPDCfg();
     LL_PWR_EnableGPIOPullDown(LL_PWR_GPIO_B, LL_PWR_GPIO_BIT_9); // gpio_infrared_tx
+    LL_PWR_EnableGPIOPullDown(LL_PWR_GPIO_B, LL_PWR_GPIO_BIT_8); // gpio_speaker
     // Set by the original firmware, survives a reset and would fight the pull up of the button
     LL_PWR_DisableGPIOPullDown(LL_PWR_GPIO_A, LL_PWR_GPIO_BIT_8); // gpio_button_right
 
@@ -255,6 +256,9 @@ void furi_hal_resources_init(void) {
     furi_hal_gpio_write(&gpio_sdcard_cd, 0);
 
     furi_hal_gpio_init(&gpio_ibutton, GpioModeAnalog, GpioPullNo, GpioSpeedLow);
+
+    // Keeps a transistor in front of the speaker switched off
+    furi_hal_gpio_init(&gpio_speaker, GpioModeAnalog, GpioPullDown, GpioSpeedLow);
 
     // Pulled down: without a NFC chip the line would float
     furi_hal_gpio_init(&gpio_nfc_irq_rfid_pull, GpioModeInterruptRise, GpioPullDown, GpioSpeedLow);
