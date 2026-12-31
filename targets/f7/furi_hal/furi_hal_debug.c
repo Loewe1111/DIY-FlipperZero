@@ -14,8 +14,8 @@ void furi_hal_debug_enable(void) {
     LL_DBGMCU_EnableDBGStopMode();
     LL_DBGMCU_EnableDBGStandbyMode();
     LL_EXTI_EnableIT_32_63(LL_EXTI_LINE_48);
-    // DIY board: the SWD pins drive backlight and status LED, see furi_hal_light.c. A debugger can
-    // only connect while the board is held in reset.
+    // DIY board: SWDIO is the data pin of the status LED, see furi_hal_light.c. A debugger can only
+    // connect while the board is held in reset.
 }
 
 void furi_hal_debug_disable(void) {

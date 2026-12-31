@@ -14,15 +14,14 @@
 
 /* DIY board: there is no LED driver (LP5562).
  *
- * Backlight: PA14, high is on. The pin has no usable timer output (LPTIM1 belongs to the tickless
- * idle), so LPTIM2 interrupts switch it. LPTIM2 does not run in Stop2: deep sleep is blocked, but
+ * Backlight: PE4, high is on. The pin has no timer output, so LPTIM2 interrupts switch it. LPTIM2 does not run in Stop2: deep sleep is blocked, but
  * only while the backlight is dimmed or fading. Fully on and off are static levels.
  *
  * Status LED: one addressable LED (WS2812B, SK6812 or similar) with its data input at PA13. It
  * keeps its color on its own, also in deep sleep and through a reset.
  */
 
-#define LIGHT_BACKLIGHT_GPIO (&gpio_swclk)
+#define LIGHT_BACKLIGHT_GPIO (&light_backlight_gpio)
 #define LIGHT_LED_GPIO       (&gpio_swdio)
 
 // LPTIM2 at 500kHz: 250Hz
@@ -69,6 +68,8 @@ typedef struct {
 } FuriHalLight;
 
 static FuriHalLight furi_hal_light = {0};
+
+static const GpioPin light_backlight_gpio = {.port = GPIOE, .pin = LL_GPIO_PIN_4};
 
 /* Backlight */
 

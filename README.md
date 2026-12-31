@@ -55,7 +55,7 @@ Every button has its own interrupt. No shift register (SN74HC165N) and no resist
 | CC1101 | CS PA15, GDO0 PA1 |
 | Infrared | transmitter PB9, receiver PA0 |
 | Speaker (optional) | PB8, see below |
-| Backlight control (optional) | PA14, see below |
+| Backlight control (optional) | PE4, see below |
 | RGB status LED (optional) | PA13, see below |
 | External SPI module | CS PA7, GDO0/CE PB2 |
 | UART | TX PB6, RX PB7 |
@@ -70,17 +70,16 @@ Every button has its own interrupt. No shift register (SN74HC165N) and no resist
 
 ### Backlight and status LED (optional)
 
-Both pins are on the 4 pin SWD header of the board. A debugger can only connect while the board is held in reset.
-
-- **Backlight:** PA14, high is on.
-  - Up to about 10 mA: move the wire of the LED anode from 3V3 to PA14 and leave the cathode at GND. Keep the series
+- **Backlight:** PE4, high is on. The blue LED on the board is connected to the same pin and lights up with it.
+  - Up to about 10 mA: move the wire of the LED anode from 3V3 to PE4 and leave the cathode at GND. Keep the series
     resistor. Measure the current first, the pin is not made for much more.
-  - More than that: use a transistor. With a separate cathode, PA14 - 1 kΩ - base of an NPN transistor, emitter to GND,
+  - More than that: use a transistor. With a separate cathode, PE4 - 1 kΩ - base of an NPN transistor, emitter to GND,
     collector to the cathode.
   - Without any of this, the backlight simply stays on.
 - **Status LED:** one addressable LED with GRB color order (WS2812B, SK6812): PA13 - 330 Ω - DIN, 100 nF between VDD and
   GND. Supply it from the battery (4.2 V max.) or from 3V3 if the LED allows it, not from 5 V: the 3.3 V data signal
-  would be too low. An ordinary four-legged RGB LED needs three PWM pins, which this board does not have left.
+  would be too low. PA13 is DIO on the 4 pin debug header: a debugger can then only connect while the board is held in
+  reset. An ordinary four-legged RGB LED needs three PWM pins, which this board does not have left.
 
 ### Battery voltage (optional)
 

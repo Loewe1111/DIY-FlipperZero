@@ -154,8 +154,8 @@ extern const GpioPin gpio_usb_dp;
 #define IR_TX_GPIO_Port GPIOB
 #define IR_TX_Pin       LL_GPIO_PIN_9
 
-#define NFC_CS_GPIO_Port GPIOE
-#define NFC_CS_Pin       LL_GPIO_PIN_4
+#define NFC_CS_GPIO_Port GPIOD
+#define NFC_CS_Pin       LL_GPIO_PIN_15 // not bonded out, PE4 is the backlight
 
 #define PA4_GPIO_Port GPIOA
 #define PA4_Pin       LL_GPIO_PIN_7 // external SPI CS, PA4 is a button
