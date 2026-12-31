@@ -14,15 +14,8 @@ void furi_hal_debug_enable(void) {
     LL_DBGMCU_EnableDBGStopMode();
     LL_DBGMCU_EnableDBGStandbyMode();
     LL_EXTI_EnableIT_32_63(LL_EXTI_LINE_48);
-    // SWD GPIO
-    furi_hal_gpio_init_ex(
-        &gpio_swdio,
-        GpioModeAltFunctionPushPull,
-        GpioPullUp,
-        GpioSpeedVeryHigh,
-        GpioAltFn0JTMS_SWDIO);
-    furi_hal_gpio_init_ex(
-        &gpio_swclk, GpioModeAltFunctionPushPull, GpioPullDown, GpioSpeedLow, GpioAltFn0JTCK_SWCLK);
+    // DIY board: the SWD pins drive backlight and status LED, see furi_hal_light.c. A debugger can
+    // only connect while the board is held in reset.
 }
 
 void furi_hal_debug_disable(void) {
@@ -31,9 +24,6 @@ void furi_hal_debug_disable(void) {
     LL_DBGMCU_DisableDBGStopMode();
     LL_DBGMCU_DisableDBGStandbyMode();
     LL_EXTI_DisableIT_32_63(LL_EXTI_LINE_48);
-    // SWD GPIO
-    furi_hal_gpio_init_simple(&gpio_swdio, GpioModeAnalog);
-    furi_hal_gpio_init_simple(&gpio_swclk, GpioModeAnalog);
 }
 
 bool furi_hal_debug_is_gdb_session_active(void) {

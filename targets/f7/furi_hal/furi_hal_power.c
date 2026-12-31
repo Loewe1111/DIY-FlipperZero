@@ -8,6 +8,7 @@
 #include <furi_hal_serial_control.h>
 #include <furi_hal_rtc.h>
 #include <furi_hal_debug.h>
+#include <furi_hal_light.h>
 
 #include <stm32wbxx_ll_rcc.h>
 #include <stm32wbxx_ll_pwr.h>
@@ -342,6 +343,7 @@ void furi_hal_power_shutdown(void) {
 void furi_hal_power_off(void) {
     // There is no charger that could cut the power. Restart into the "off" state instead:
     // main() then puts the MCU to sleep before anything else is started, Back wakes it up.
+    furi_hal_light_blink_stop();
     furi_hal_rtc_set_boot_mode(FuriHalRtcBootModeOff);
     furi_hal_power_reset();
 }
@@ -351,6 +353,8 @@ FURI_NORETURN void furi_hal_power_reset(void) {
     for(size_t i = 0; i < 3000 && furi_hal_gpio_read(&gpio_button_ok); i++) {
         furi_hal_cortex_delay_us(1000);
     }
+    // The status LED would keep its color
+    furi_hal_light_set(LightRed | LightGreen | LightBlue, 0);
     NVIC_SystemReset();
 }
 
