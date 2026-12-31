@@ -20,10 +20,11 @@ this version run without being rebuilt.
 
 | Feature | Status |
 | --- | --- |
-| Display, buttons, SD card | works (breadboard prototype) |
+| Display, buttons, SD card | works |
 | Infrared, games | works (breadboard prototype) |
 | Sub-GHz with CC1101 | implemented, not tested yet |
-| Power off, reboot and DFU from the menu | implemented, not tested yet |
+| Power off from the menu, wake up with "Back" | works |
+| Reboot and DFU from the menu | implemented, not tested yet |
 | Battery voltage with a voltage divider (optional) | implemented, not tested yet |
 | External SPI modules, UART, reading iButton | not tested yet |
 | iButton emulation | does not work, do not start it (shares its interrupt with "Right") |
