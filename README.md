@@ -23,11 +23,11 @@ this version run without being rebuilt.
 | Display, buttons, SD card | works |
 | Infrared, games | works (breadboard prototype) |
 | Sub-GHz with CC1101 | implemented, not tested yet |
-| Power off from the menu, wake up with "Back" | wake up fixed, not confirmed on the device yet |
+| Power off from the menu, wake up with "Back" | works |
 | Reboot and DFU from the menu | works |
 | Battery voltage with a voltage divider (optional) | implemented, not tested yet |
 | Sound (optional) | works |
-| Backlight brightness (optional) | implemented, not tested yet |
+| Backlight brightness (optional) | works |
 | RGB status LED (optional) | implemented, not tested yet |
 | External SPI modules, UART | not tested yet |
 | iButton | not available, its pin is used for sound |
